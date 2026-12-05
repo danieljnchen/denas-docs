@@ -13,9 +13,9 @@ denas-services runs it against a deployed table, with the operator's own AWS
 credentials.
 
 ## Who can run it
-The script needs DynamoDB read and delete access on the table. Invoking
-denas-interface needs only `lambda:InvokeFunction`, so ordinary users and
-agents can't delete a Ledger. Nothing in DENAS enforces this beyond IAM.
+The script needs DynamoDB read and delete access on the table. Using DENAS
+needs only permission to invoke denas-interface, so ordinary users and agents
+can't delete a Ledger. IAM is the only guard.
 
 ## Order
 A Ledger is one partition (see [Table](table.md#keys)). It's usually far more
@@ -29,14 +29,10 @@ batches, by sort key group:
 4. Accounts (`200#`)
 5. The Ledger itself (`100#INFO`), last
 
-Before step 5, the script re-reads the partition with a strongly consistent
-query and repeats steps 1 to 4 until only the Ledger row is left. That catches
-a row written into a group the delete had already passed, as long as writes
-have stopped.
-
-Because the Ledger row goes last, an interrupted delete leaves the Ledger
-listed and its id taken. Running the script again picks up what's left and
-finishes.
+Before step 5, the script re-reads the partition and repeats until only the
+Ledger row is left, so it catches rows written while it ran. Because the
+Ledger row goes last, an interrupted delete leaves the Ledger listed and its
+id taken, and running the script again finishes the job.
 
 ## Recovery
 Where point-in-time recovery is on (see [overview](overview.md#stores)), a
