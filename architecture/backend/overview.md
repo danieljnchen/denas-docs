@@ -20,4 +20,10 @@ rules have come due for. See [Recurring](recurring.md).
 
 ## Stores
 One DynamoDB table holds every entity and is the source of truth. See
-[Table](table.md).
+[Table](table.md). Point-in-time recovery is on, set per environment in
+denas-services' tfvars.
+
+## Operator scripts
+Operations that are deliberately not offered through denas-interface, run by
+someone with direct access to the table. See
+[Ledger deletion](ledger-deletion.md).

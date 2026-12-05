@@ -71,6 +71,24 @@ Rules:
   [type](#account-types), atomically with the Ledger: `Assets`,
   `Liabilities`, `Equity`, `Income` and `Expenses`.
 
+### Deleting a Ledger
+Deleting a Ledger deletes everything in it: its Accounts, Transactions and
+Recurring Rules. It is permanent, and is not refused because the Ledger has
+contents.
+
+Rules:
+* Deleting a Ledger MUST NOT be offered through the interface. Only an
+  operator with direct access to the stored data can run it, so permission to
+  use DENAS is never permission to delete a Ledger.
+* An interrupted delete MUST be safe to run again, and running it again MUST
+  finish the job.
+* A Ledger MUST remain visible, and its id MUST remain in use, until
+  everything in it is gone, so a new Ledger never inherits leftovers.
+
+A Ledger should not be in use while it is deleted. DENAS does not stop writes
+during a delete; that would cost a check on every write. How it is done is in
+[ledger deletion](backend/ledger-deletion.md).
+
 ## Account
 An Account is a place amounts are recorded: a bank account, a credit card,
 the house, a stock, a source of income or a category of spending. Accounts
