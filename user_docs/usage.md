@@ -127,7 +127,6 @@ denas rule retry RULE_ID [--if-version N]
 denas rule end RULE_ID [--if-version N]
 
 denas dump [--since TIMESTAMP]
-denas verify
 
 denas invoke OPERATION [--params JSON | --params-file PATH]
 ```
@@ -281,9 +280,6 @@ To keep a copy up to date, start each dump a little before the newest
 `updated_at` you have, and keep the newest copy of each item by
 `updated_at`. Overlapping like this means a write that lands while you dump
 is never missed, at the cost of seeing some items twice.
-
-`denas verify` dumps the Ledger and checks that every Transaction balances
-and every Account's balance is the sum of its lines. It writes nothing.
 
 ## Output and exit codes
 

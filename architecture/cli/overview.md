@@ -29,14 +29,10 @@ caller. Every response that names an Account gives both. Transactions and
 Recurring Rules are named by id only.
 
 ## Client-side work
-Two commands do more than wrap an operation:
-
-* `dump --all` and every `list --all` follow cursors and print the pages as
-  one document, because one interface response is capped in size (see
-  [Table](../backend/table.md#accepted-limits)).
-* `verify` reads a whole dump and checks it: every ACTIVE Transaction
-  balances, and every Account's balance is the sum of its lines. It writes
-  nothing, so it can run anywhere and needs no backend support.
+`dump --all` and every `list --all` do more than wrap an operation: they
+follow cursors and print the pages as one document, because one interface
+response is capped in size (see
+[Table](../backend/table.md#accepted-limits)).
 
 ## Output contract
 One JSON document per command on stdout, and an exit code saying whether a
