@@ -279,21 +279,54 @@ A Recurring Rule:
   end date or a count
 * MUST have a template: the payee, memo, tags and lines of the Transactions
   it creates
-* MUST have a Status: ACTIVE, PAUSED or ENDED
-* MUST have a next date while ACTIVE
-* MAY record the last error it hit
+* MUST have a [Status](#rule-status)
+* MUST have a next date while ACTIVE or FAILED: the oldest occurrence not yet
+  created
+* MUST record the last error while FAILED
 
 Rules:
 * A template MUST be validated when the Rule is saved, by the same rules as a
   [Transaction](#validation).
 * Each occurrence MUST create exactly one Transaction, with source RECURRING
   and the Rule's id, dated the occurrence date.
-* Occurrences that were missed MUST be caught up, oldest first.
-* If an occurrence can't be created (e.g. an Account in its template has been
-  closed), the Rule MUST be PAUSED with the error recorded, rather than
-  skipping the occurrence.
-* A Rule whose schedule has no more occurrences MUST become ENDED.
+* Occurrences that are due MUST be created oldest first, never skipped. A
+  start date in the past is backfilled.
+* Creating a Rule MUST create its due occurrences straight away, and say how
+  many it created. If there are too many for one call, the rest are left for
+  the daily job.
+* A Rule's schedule and template MAY be edited while it is ACTIVE or FAILED.
+  Edits affect only occurrences not yet created.
 * Amounts are fixed. A bill that varies month to month doesn't get a Rule.
+* A Rule's Transactions are ordinary Transactions. Nothing that happens to
+  the Rule changes or deletes them, and their Rule id always resolves.
+
+### Rule status
+Each Status has one meaning:
+* ACTIVE: creating Transactions on schedule.
+* FAILED: DENAS couldn't create an occurrence, e.g. an Account in the
+  template is closed. The occurrences it missed still happened, and are
+  created once it is retried.
+* ENDED: will never create another Transaction. The Rule stays as a record.
+
+### Rule status lifecycle rules
+* A Rule MUST be created ACTIVE.
+* Only DENAS MAY move a Rule to FAILED, when an occurrence can't be created.
+  It MUST record the error and MUST NOT advance past that occurrence.
+* A FAILED Rule MAY be retried, which moves it to ACTIVE and creates every
+  missed occurrence straight away, as on creation. If an occurrence still
+  can't be created, the Rule MUST go back to FAILED, and the retry MUST report
+  the error.
+* A Rule MUST become ENDED when its schedule has no more occurrences. A caller
+  MAY end an ACTIVE or FAILED Rule at any time. Ending a FAILED Rule is how a
+  caller gives up its missed occurrences.
+* ENDED MUST be final. To start again, create a new Rule.
+* A Rule MUST NOT be deleted on its own. It goes away only with its
+  [Ledger](#deleting-a-ledger).
+
+There is no pause. A Rule that shouldn't run for a while is ended, and a new
+one is created when it should run again. Keeping ended Rules means every
+Transaction's Rule id resolves, and an incremental dump sees a Rule end the
+same way it sees any other update.
 
 Dates are UTC: an occurrence is due once its date has begun in UTC. How the
 daily job works is in [Recurring](backend/recurring.md).
