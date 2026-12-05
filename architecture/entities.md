@@ -148,18 +148,20 @@ Closing an Account stops new lines being recorded on it. Its balance and
 existing lines stay, and still count toward its parent's total.
 
 Rules:
-* A CLOSED Account MUST NOT be named by a new or updated Transaction line.
-  Existing lines that name it are unaffected.
+* A CLOSED Account MUST NOT be named by a line on a new Transaction. Edits to
+  existing Transactions follow the [editing](#editing) rules for CLOSED
+  Accounts.
 * Closing an ASSET or LIABILITY Account MUST fail unless its balance is zero.
 * An INCOME, EQUITY or EXPENSE Account MAY be closed with any balance.
-* A CLOSED Account MAY be reopened.
+* A CLOSED Account MAY be reopened, whatever its type or balance. Reopening
+  makes it OPEN again, as if it had never been closed.
+* Deleting an Account MUST fail while its `num_lines` or `num_children` is
+  nonzero. Deleting never moves or removes lines; close the Account instead.
 
 An asset or liability is a real-world account, so a balance left on one the
 bank has closed means a transaction is missing, such as a final transfer or a
 closing fee. Record it first. Income, equity and expense balances are lifetime
 totals (DENAS has no year-end close), so a nonzero balance there is normal.
-* Deleting an Account MUST fail while its `num_lines` or `num_children` is
-  nonzero. Deleting never moves or removes lines; close the Account instead.
 
 ## Natural signs
 Every amount on a line is in the Account's natural sign: positive means the
