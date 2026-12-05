@@ -2,7 +2,7 @@
 type: ComponentOverview
 title: DENAS Backend Overview
 description: Component overview of DENAS backend
-generated: { by: agent:claude-opus-5-5, at: 2026-12-03T00:00:00Z }
+generated: { by: agent:claude-opus-5-5, at: 2026-12-05T00:00:00Z }
 ---
 
 # Backend overview
@@ -20,8 +20,9 @@ rules have come due for. See [Recurring](recurring.md).
 
 ## Stores
 One DynamoDB table holds every entity and is the source of truth. See
-[Table](table.md). Point-in-time recovery is on, set per environment in
-denas-services' tfvars.
+[Table](table.md). Point-in-time recovery is a per-environment setting in
+denas-services' tfvars, on by default. See
+[recovery](ledger-deletion.md#recovery) for what it can and can't do.
 
 ## Operator scripts
 Operations that are deliberately not offered through denas-interface, run by

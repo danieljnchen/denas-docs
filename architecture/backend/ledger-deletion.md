@@ -29,11 +29,24 @@ batches, by sort key group:
 4. Accounts (`200#`)
 5. The Ledger itself (`100#INFO`), last
 
+Before step 5, the script re-reads the partition with a strongly consistent
+query and repeats steps 1 to 4 until only the Ledger row is left. That catches
+a row written into a group the delete had already passed, as long as writes
+have stopped.
+
 Because the Ledger row goes last, an interrupted delete leaves the Ledger
 listed and its id taken. Running the script again picks up what's left and
 finishes.
 
 ## Recovery
-The table has point-in-time recovery (see [overview](overview.md#stores)). A
-Ledger deleted by mistake can be recovered by restoring the table to a point
-before the delete, which restores into a new table.
+Where point-in-time recovery is on (see [overview](overview.md#stores)), a
+Ledger deleted by mistake can be recovered, with two limits:
+
+* **It restores a whole table, into a new table.** Pointing DENAS at the
+  restored table would roll back every other Ledger too. Instead, copy the
+  deleted Ledger's partition from the restored table back into the live one,
+  then delete the restored table.
+* **It only reaches back 35 days at most,** or less if the retention period
+  is set shorter.
+
+Where point-in-time recovery is off, a deleted Ledger can't be recovered.
