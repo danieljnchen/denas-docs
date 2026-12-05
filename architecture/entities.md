@@ -74,8 +74,9 @@ Rules:
 * An Account's balance MUST be the sum of its own lines, in its
   [natural sign](#natural-signs), and MUST be updated atomically with every
   Transaction write that touches it.
-* A parent's balance MUST NOT include its children's. Subtree totals are
-  added up by the reader.
+* A parent's stored balance MUST NOT include its children's. Reading an
+  Account MUST also return its total: its own balance plus all its
+  descendants', added up when it is read.
 * A balance MAY be negative, such as an overdrawn account.
 
 ### Closing
