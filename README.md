@@ -42,7 +42,8 @@ This repo follows the [OKF format](https://github.com/GoogleCloudPlatform/knowle
     * Container: Sub-system that is part of the product. Examples: "CLI", "Backend"
     * Component: Logical groupings within a container. Example: a set of AWS Lambda functions
     * Code: Not tracked in this repo (code-level docs belong in the repos)
-* User docs: to come, once there is something to set up and use
+* User docs ([user_docs/](user_docs/)): how to use DENAS. Setup comes once
+  there is something to deploy.
 
 DENAS's design follows [PL8](https://github.com/dchenstealth/pl8-docs), a
 lightweight issue tracker built the same way.
