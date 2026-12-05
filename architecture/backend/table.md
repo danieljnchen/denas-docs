@@ -47,7 +47,15 @@ particular:
 
 DynamoDB caps a transaction at 100 items, which caps how many distinct
 Accounts one Transaction edit can touch (old and new lines together). This is
-far above what a household transaction needs.
+accepted: it costs only a Transaction that spreads across nearly 100
+Accounts.
+
+## Reads
+Reads are eventually consistent, DynamoDB's default. Queries on `GSI1` and
+`GSI2` can only be. Writes don't rely on what was read (see
+[consistency](../entities.md#consistency)): the conditions above check every
+rule at write time. A strongly consistent read of the table can be added to a
+single operation later if one turns out to need it.
 
 ## Name markers
 An Account row is keyed by id, so its name can change without rewriting
@@ -69,6 +77,6 @@ Transaction edited far more than any real one is.
 
 ## Dumps
 "Everything since X" is a query of the Ledger's partition, filtered on
-`updated_at`. Tombstones keep deleted Transactions in that result. A Ledger
-is small enough that reading the whole partition is cheap; an `updated_at`
-index can be added later without migration.
+`updated_at`. Tombstones keep deleted Transactions in that result. At the
+[scale](../overview.md#scale) DENAS is sized for, reading the whole partition
+is cheap. An `updated_at` index can be added later without migration.

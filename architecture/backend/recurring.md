@@ -16,8 +16,9 @@ sorted by next date (see [Table](table.md#keys)). The job queries it for
 every Rule whose next date is on or before today's UTC date. PAUSED and ENDED
 Rules have no `GSI1` attributes, so they never appear.
 
-One constant partition is fine at household scale. If it ever lagged, the
-partition key would be sharded.
+One constant partition is fine at the [scale](../overview.md#scale) DENAS is
+sized for, even across many Ledgers. If the job ever lagged, the partition key
+would be sharded.
 
 ## Generating an occurrence
 Each occurrence is one DynamoDB transaction that:

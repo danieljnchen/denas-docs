@@ -16,6 +16,17 @@ Rules:
   MUST NOT change the entity's version, so a version-fenced update is not
   failed by unrelated activity.
 
+### Consistency
+Rules:
+* Reads, including reads by id, MAY briefly miss a write that has just
+  succeeded.
+* No write MAY depend on a read being current. Every rule in this doc is checked
+  atomically with the write itself, and a write fenced on a `version` fails
+  rather than overwrite a newer change.
+
+So a stale read can show something briefly out of date, or make a write fail
+cleanly, but cannot make balances wrong.
+
 ## Creator
 Every entity a caller creates records a `creator`: who or what created it.
 
@@ -35,7 +46,8 @@ cents for USD. DENAS never stores fractional amounts.
 
 ## Ledger
 A Ledger is a complete set of books: its Accounts, Transactions and Recurring
-Rules. A household usually has one.
+Rules. Separate sets of books, such as a household's and a business's, are
+separate Ledgers.
 A Ledger:
 * MUST have an id, a name and a description
 * MUST have a currency: a free-form label (e.g. `USD`) and a number of
@@ -204,9 +216,6 @@ Rules:
 * Every entity in a Ledger, tombstones included, MUST be readable together
   with its update time, so a caller can dump everything changed since a
   given time.
-
-Date listings are eventually consistent: a Transaction just written may take
-a moment to appear in them. Reading it by id is always current.
 
 ## Recurring Rule
 A Recurring Rule creates the same Transaction on a schedule, such as a

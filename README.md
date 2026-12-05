@@ -1,7 +1,8 @@
 # DENAS
 
-DENAS (Double Entry Accounting System) is a small double-entry ledger for a
-household's finances, backed by DynamoDB. Money lives in accounts arranged in
+DENAS (Double Entry Accounting System) is a double-entry ledger for
+recording finances, backed by DynamoDB. It suits a household or a small
+business. Money lives in accounts arranged in
 a tree under five top-level types (Assets, Liabilities, Equity, Income and
 Expenses). Every transaction moves money between at least two accounts and
 must keep the books balanced, so the balance of every account is always

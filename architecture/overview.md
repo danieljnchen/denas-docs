@@ -6,8 +6,8 @@ generated: { by: agent:claude-opus-5-5, at: 2026-12-03T00:00:00Z }
 ---
 
 # System Overview
-DENAS (Double Entry Accounting System) records a household's finances as a
-double-entry ledger. Each Ledger has a tree of Accounts, and every
+DENAS (Double Entry Accounting System) records finances as a double-entry
+ledger. Each Ledger has a tree of Accounts, and every
 Transaction moves amounts between at least two of them so that the
 [accounting equation](entities.md#accounting-equation) always holds. Account
 balances are kept current on every write, so "what do we have and what do we
@@ -24,7 +24,14 @@ into the user's own AWS account. See [backend](backend/).
 ## Interface
 DENAS has *no UI* and is accessed through a CLI, authenticated through AWS
 IAM. For analytics beyond what the CLI's queries offer, a caller dumps the
-ledger and works on the dump; a household ledger is small enough for that.
+ledger and works on the dump.
+
+## Scale
+DENAS is sized for ledgers with up to tens of thousands of transactions a
+year, such as a household's or a small business's. Each Ledger is kept
+together, and dumps read the whole of it, so a much busier ledger would be
+slower and costlier to dump. This is accepted: it costs only high-volume
+users, who would want indexes DENAS doesn't have yet.
 
 ## Not yet
 These are deliberately left out of the first release, and can be added
