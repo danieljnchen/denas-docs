@@ -108,13 +108,13 @@ denas account close ACCOUNT [--if-version N]
 denas account reopen ACCOUNT [--if-version N]
 denas account delete ACCOUNT [--if-version N]
 
-denas txn add [--date DATE] LINES [--payee TEXT] [--memo TEXT] [--tag TAG]...
-              [--needs-review | --no-needs-review]
+denas txn add [--date DATE] LINES [--cleared ACCOUNT]... [--payee TEXT]
+              [--memo TEXT] [--tag TAG]... [--needs-review | --no-needs-review]
 denas txn get TXN_ID [--history]
 denas txn list [--from DATE] [--to DATE] [--needs-review] [--desc]
-denas txn update TXN_ID [--date DATE] [LINES] [--payee TEXT] [--memo TEXT]
-                 [--tag TAG]... [--no-tags] [--needs-review | --no-needs-review]
-                 [--if-version N]
+denas txn update TXN_ID [--date DATE] [LINES [--cleared ACCOUNT]...]
+                 [--payee TEXT] [--memo TEXT] [--tag TAG]... [--no-tags]
+                 [--needs-review | --no-needs-review] [--if-version N]
 denas txn clear TXN_ID [--account ACCOUNT] [--undo] [--if-version N]
 denas txn delete TXN_ID [--if-version N]
 
@@ -152,8 +152,10 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
   and is repeated for each line. `--balance ACCOUNT` adds a last line with
   the amount that makes the Transaction balance. `--lines-file PATH` (or `-`
   for stdin) reads the lines as JSON instead,
-  `[{"account": "...", "amount": 8000, "cleared": false}, ...]`, which is the
-  only way to set `cleared` on individual lines as you write them.
+  `[{"account": "...", "amount": 8000, "cleared": false}, ...]`. Lines start
+  uncleared. `--cleared ACCOUNT`, repeated as needed, writes the lines on
+  `ACCOUNT` as cleared instead, e.g. when the bank already shows the charge;
+  with `--lines-file`, set `cleared` on each line in the file.
 * **Dates.** A date is `YYYY-MM-DD`. `txn add` defaults `--date` to today in
   your local time zone. `txn list` takes `--from` and `--to`, both inclusive,
   and lists oldest first unless you ask for `--desc`.
