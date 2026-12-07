@@ -5,3 +5,4 @@
 
 # Containers
 * [Backend](backend/) - Backend container
+* [CLI](cli/) - CLI container
