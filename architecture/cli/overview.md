@@ -2,7 +2,7 @@
 type: ComponentOverview
 title: DENAS CLI Overview
 description: Component overview of DENAS CLI
-generated: { by: agent:claude-opus-5-5, at: 2026-12-05T00:00:00Z }
+generated: { by: agent:claude-opus-5-5, at: 2026-12-08T00:00:00Z }
 ---
 
 # CLI overview
@@ -25,8 +25,11 @@ it. The reference is in the [user docs](../../user_docs/usage.md#commands).
 ## Paths and ids
 Every command that names an Account takes either its path or its id, and
 the interface resolves paths, so a path means the same thing to every
-caller. Every response that names an Account gives both. Transactions and
-Recurring Rules are named by id only.
+caller. Every response that names an Account gives both, including
+Transaction lines and Rule templates. The path is looked up when read, so it
+is the Account's current path. The exception is a dump, which returns stored
+rows, and those name Accounts by id only. Transactions and Recurring Rules
+are named by id only.
 
 ## Client-side work
 `dump --all` and every `list --all` do more than wrap an operation: they

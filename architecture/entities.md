@@ -2,7 +2,7 @@
 type: SystemDetails
 title: DENAS Entities
 description: Descriptions of DENAS entities
-generated: { by: agent:claude-opus-5-5, at: 2026-12-05T00:00:00Z }
+generated: { by: agent:claude-opus-5-5, at: 2026-12-08T00:00:00Z }
 ---
 
 # Entities
@@ -179,8 +179,9 @@ paycheck every other Friday or the mortgage on the 1st.
 A Recurring Rule:
 * MUST belong to a Ledger
 * MUST have a name, which MAY be changed
-* MUST have a schedule (an RFC 5545 `RRULE` and a start date) and a template
-  (the Transaction it creates). Neither changes after the Rule is created.
+* MUST have a schedule (an RFC 5545 `RRULE` for the repeat pattern, a start
+  date, and optionally an end date or a count, not both) and a template (the
+  Transaction it creates). Neither changes after the Rule is created.
 * MUST have a [Status](#rule-status)
 
 Rules:
