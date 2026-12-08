@@ -143,8 +143,9 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
   already exist and be `OPEN`, and its type comes from the top-level Account.
 * **Account tree.** `account list` returns every `OPEN` and `CLOSED` Account
   in the Ledger, or under `ACCOUNT`, in path order, each with its `balance`
-  and `total`, in one page. `--status` narrows it to one status. A `DELETED`
-  Account appears only in a dump.
+  and `total`, in one page. `--status` narrows it to one status. `DELETED`
+  Accounts are left out unless you ask for them with `include_deleted`
+  through `denas invoke`; a dump always includes them.
 * **Renaming and moving.** `account update --name` renames an Account in
   place and `account move` gives it a new parent of the same type. Its id is
   unchanged, so its Transactions and Rules follow it; only its path, and its
@@ -153,10 +154,14 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
   and is repeated for each line. `--balance ACCOUNT` adds a last line with
   the amount that makes the Transaction balance. `--lines-file PATH` (or `-`
   for stdin) reads the lines as JSON instead,
-  `[{"account": "...", "amount": 8000, "cleared": false}, ...]`. Lines start
-  uncleared. `--cleared ACCOUNT`, repeated as needed, writes the lines on
-  `ACCOUNT` as cleared instead, e.g. when the bank already shows the charge;
-  with `--lines-file`, set `cleared` on each line in the file.
+  `[{"account": "...", "amount": 8000, "cleared": false}, ...]`; one line
+  may leave out `amount`, and DENAS fills in the amount that balances the
+  Transaction, as `--balance` does. Lines start uncleared.
+  `--cleared ACCOUNT`, repeated as needed, writes the lines on `ACCOUNT` as
+  cleared instead, e.g. when the bank already shows the charge; with
+  `--lines-file`, set `cleared` on each line in the file. Neither applies to
+  `rule create`: a Rule's occurrences always start uncleared, and a line
+  marked `cleared` is refused.
 * **Dates.** A date is `YYYY-MM-DD`. `txn add` defaults `--date` to today in
   your local time zone. `txn list` takes `--from` and `--to`, both inclusive,
   and lists oldest first unless you ask for `--desc`.
@@ -187,10 +192,10 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
   run; and `error` when an occurrence couldn't be created. To change a
   schedule or an amount, `rule end` the Rule and create a new one from its
   next date.
-* **Creator.** Every command that creates something, and every
-  `txn update`, `txn clear` and `txn delete`, records a creator. Set
-  `DENAS_CREATOR` once, or pass `--creator WHO`. Occurrences that a Rule
-  creates on its daily run are recorded as `denas-recurring`.
+* **Creator.** Every command that writes needs a creator, except
+  `ledger update`, `account close`, `reopen` and `delete`, `rule update` and
+  `rule end`. Set `DENAS_CREATOR` once, or pass `--creator WHO`. Occurrences
+  that a Rule creates on its daily run are recorded as `denas-recurring`.
 * **Lists.** Every list returns `{"items": [...], "cursor": ...}`. Pass the
   cursor back with `--cursor` to get the next page, set the page size with
   `--limit` (1-100, default 50), or use `--all` to fetch every page. A
@@ -198,8 +203,10 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
   and still return a cursor; `--all` reads them all.
 * **Long text.** `--memo-file PATH` and `--description-file PATH` (or `-`
   for stdin) read text from a file, to avoid shell quoting problems.
-* **Raw operations.** `denas invoke` sends any operation with JSON params,
-  for operations that don't have a subcommand yet.
+* **Raw operations.** `denas invoke` sends any operation with JSON params.
+  Every operation has a subcommand; use `invoke` for params no flag
+  exposes, such as `include_deleted` on `list_accounts` or `source` on
+  `create_transaction`, and for scripting.
 
 ### Amounts
 
