@@ -45,7 +45,7 @@ This repo follows the [OKF format](https://github.com/GoogleCloudPlatform/knowle
 * User docs ([user_docs/](user_docs/)): how to use DENAS. Setup comes once
   there is something to deploy.
 
-DENAS's design follows [PL8](https://github.com/dchenstealth/pl8-docs), a
+DENAS's design follows [PL8](https://github.com/danieljnchen/pl8-docs), a
 lightweight issue tracker built the same way.
 
 ## Contributing
