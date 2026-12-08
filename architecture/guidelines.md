@@ -68,4 +68,4 @@ say that.
   doc's `description`.
 
 These guidelines are adapted from PL8's
-[architecture doc guidelines](https://github.com/dchenstealth/pl8-docs/blob/main/architecture/guidelines.md).
+[architecture doc guidelines](https://github.com/danieljnchen/pl8-docs/blob/main/architecture/guidelines.md).
