@@ -2,7 +2,7 @@
 type: UserGuide
 title: DENAS Usage
 description: Use DENAS from the CLI and from agents
-generated: { by: agent:claude-opus-5-5, at: 2026-12-05T00:00:00Z }
+generated: { by: agent:claude-opus-5-5, at: 2026-12-08T00:00:00Z }
 ---
 
 # Usage
@@ -118,8 +118,8 @@ denas txn update TXN_ID [--date DATE] [LINES [--cleared ACCOUNT]...]
 denas txn clear TXN_ID [--account ACCOUNT] [--undo] [--if-version N]
 denas txn delete TXN_ID [--if-version N]
 
-denas rule create --name NAME --rrule RRULE --start DATE LINES
-                  [--payee TEXT] [--memo TEXT] [--tag TAG]...
+denas rule create --name NAME --rrule RRULE --start DATE [--end DATE | --count N]
+                  LINES [--payee TEXT] [--memo TEXT] [--tag TAG]...
 denas rule get RULE_ID
 denas rule list [--status STATUS]
 denas rule update RULE_ID --name NAME [--if-version N]
@@ -137,7 +137,8 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
 * **Accounts.** `ACCOUNT` is a path or an id. A path starts at a top-level
   Account and joins names with `:`, like `Expenses:Groceries:Costco`, and is
   matched without regard to case. Ids are UUIDs, and a path always starts with
-  a top-level name, so the two can't be confused. Responses give both.
+  a top-level name, so the two can't be confused. Responses give both, except
+  a [dump](#dumps).
   `account create` takes the full path of the new Account; its parent must
   already exist and be `OPEN`, and its type comes from the top-level Account.
 * **Account tree.** `account list` returns every `OPEN` and `CLOSED` Account
@@ -174,21 +175,27 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
   Editing a Transaction leaves the flag as it was unless you pass one.
 * **History.** Every write to a Transaction is kept, with its creator and the
   whole Transaction after it. `txn get --history` includes it.
-* **Recurring Rules.** `--rrule` is an RFC 5545 `RRULE`, such as
-  `FREQ=WEEKLY;INTERVAL=2;BYDAY=FR` for every other Friday; end it with
-  `UNTIL` or `COUNT`, or leave it open. Each occurrence is a Transaction
-  dated that day, with the Rule's lines, uncleared. `rule create` and
-  `rule retry` create the occurrences already due straight away and report
-  how many in `num_created`, at most 100 per call; DENAS creates the rest in
-  its next daily run. To change a schedule or an amount, `rule end` the Rule
-  and create a new one from its next date.
+* **Recurring Rules.** `--rrule` is an RFC 5545 `RRULE` giving only the
+  repeat pattern, such as `FREQ=WEEKLY;INTERVAL=2;BYDAY=FR` for every other
+  Friday; the start and end have their own options. End the Rule with
+  `--end DATE` (inclusive) or `--count N`, not both, or leave both off for
+  an open-ended Rule. Each occurrence is a Transaction dated that day, with
+  the Rule's lines, uncleared. `rule create` and `rule retry` create the
+  occurrences already due straight away, at most 100 per call. They return
+  the Rule; the ids of the Transactions they created, oldest first, in
+  `txn_ids`; `more_due` when DENAS will create the rest in its next daily
+  run; and `error` when an occurrence couldn't be created. To change a
+  schedule or an amount, `rule end` the Rule and create a new one from its
+  next date.
 * **Creator.** Every command that creates something, and every
   `txn update`, `txn clear` and `txn delete`, records a creator. Set
   `DENAS_CREATOR` once, or pass `--creator WHO`. Occurrences that a Rule
   creates on its daily run are recorded as `denas-recurring`.
 * **Lists.** Every list returns `{"items": [...], "cursor": ...}`. Pass the
   cursor back with `--cursor` to get the next page, set the page size with
-  `--limit` (1-100, default 50), or use `--all` to fetch every page.
+  `--limit` (1-100, default 50), or use `--all` to fetch every page. A
+  `rule list --status` page can hold fewer than `--limit` items, even none,
+  and still return a cursor; `--all` reads them all.
 * **Long text.** `--memo-file PATH` and `--description-file PATH` (or `-`
   for stdin) read text from a file, to avoid shell quoting problems.
 * **Raw operations.** `denas invoke` sends any operation with JSON params,
@@ -228,10 +235,11 @@ which is what `--balance` works out for you. See the
 * A Ledger can't be deleted from the CLI. An operator with access to the
   table does it; see [Ledger deletion](../architecture/backend/ledger-deletion.md).
 * A Rule that can't create an occurrence, for example because an Account in
-  its lines was closed, becomes `FAILED` and stops. Nothing tells you: check
-  `denas rule list --status FAILED`. Fix the cause, then `rule retry` creates
-  every occurrence it missed, or `rule end` gives them up. `ENDED` is final,
-  and a Rule can't be deleted.
+  its lines was closed, becomes `FAILED` and stops. `rule create` and
+  `rule retry` report this in `error`. Nothing reports a failure in the
+  daily run: check `denas rule list --status FAILED`. Fix the cause, then
+  `rule retry` creates every occurrence it missed, or `rule end` gives them
+  up. `ENDED` is final, and a Rule can't be deleted.
 * Ending a Rule, or anything else that happens to it, never changes the
   Transactions it already created.
 
@@ -276,7 +284,8 @@ next date, change as Transactions are written without bumping the
 `denas dump` returns everything in the Ledger, or with `--since TIMESTAMP`
 (UTC, in the same form as `updated_at`) everything changed since then,
 including tombstones for deleted Accounts and Transactions. Dumps are paged
-like lists; use `--all` for every page.
+like lists; use `--all` for every page. A dump returns items as they are
+stored, which name Accounts by id only, not by path.
 
 To keep a copy up to date, start each dump a little before the newest
 `updated_at` you have, and keep the newest copy of each item by
