@@ -322,7 +322,7 @@ is safe:
 | --- | --- | --- |
 | 0 | Success | |
 | 1 | DENAS rejected the request, for example because an Account is missing or closed, a Transaction doesn't balance, or a version is stale | Fix the request. Retrying it unchanged won't help. |
-| 2 | The command line was invalid. Nothing was sent. | Fix the command. |
+| 2 | Nothing was sent, because the command line or the AWS setup was wrong: for example, an invalid option, a `--profile` that names no profile, no credentials or region, an expired SSO session, no permission to invoke the function, or a function name that doesn't exist | Fix the command or the AWS setup, then run it again. |
 | 3 | No reliable answer, because of a network failure or a server fault | A write may or may not have been applied. Read before retrying. |
 | 4 | A temporary conflict that DENAS already retried. Nothing was applied. | Retry the same request. |
 
