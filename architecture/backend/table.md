@@ -38,7 +38,8 @@ so "Straße" and "STRASSE" collide.
 Markers are an index of the live Accounts: each Account that isn't DELETED
 has exactly one, under its parent at its name key. A rename, move or delete
 removes the old marker outright, so markers are left out of dumps, and a
-restore rebuilds them from the Accounts.
+restore must rebuild them from the live Accounts (no restore tool exists
+yet).
 
 ## Writes
 Every write that touches more than one row is one DynamoDB transaction, which
@@ -58,11 +59,11 @@ they copy it too, but listings leave it out; only `get_transaction` with
 ## Dumps
 "Everything since X" reads the Ledger's partition and filters on
 `updated_at`. A dump holds every row except Account
-[name markers](#name-markers), which are dropped after the read because a
-filter can't name a key attribute. A restore rebuilds them from the live
-Accounts. Tombstones keep deleted rows in the result. Dumps are paged, and
-because filtering happens after the read, a page can be short or empty
-before the last one.
+[name markers](#name-markers), which the same filter drops by their `type`
+attribute, so they never leave DynamoDB. A restore must rebuild them from
+the live Accounts. Tombstones keep deleted rows in the result. Dumps are
+paged, and because filtering happens after the read, a page can be short or
+empty before the last one.
 
 ## Accepted limits
 These come from DynamoDB and Lambda. Each is far beyond what the

@@ -180,7 +180,7 @@ Rules:
 * Everything in a Ledger, tombstones included, MUST be readable with its
   update time, so a caller can dump everything changed since a given time.
   A dump MAY leave out what can be rebuilt from the rest, such as the index
-  of Account names, which a restore rebuilds from the live Accounts.
+  of Account names, which a restore must rebuild from the live Accounts.
 
 ## Recurring Rule
 A Recurring Rule creates the same Transaction on a schedule, such as a

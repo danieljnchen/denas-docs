@@ -274,7 +274,9 @@ which is what `--balance` works out for you. See the
 | Dump page | Up to 1 MB of rows, DynamoDB's page size; `--limit` 1-100 rows |
 
 A Transaction edited thousands of times would eventually be refused, because
-its history is kept with it.
+its history is kept with it. A delete also adds a full snapshot to the
+history, so a Transaction that close to the limit can be refused on delete
+as well as on edit.
 
 ### Concurrent edits
 
@@ -289,11 +291,12 @@ denas txn update 0199f3a1-... --memo "..." --if-version 3
 If it has changed since then, the write fails with
 `DDBVersionConflictError` (exit 1), and you re-read and try again. Without
 `--if-version`, DENAS applies your change to the latest version, retrying
-for you if two writes collide, and never loses an update to a balance. If
-it keeps losing to other writes, for example on a busy Transaction edit,
-clear or delete, it gives up with `DDBTransactionConflictError` (exit 4).
-Nothing was applied, and you can retry the same command unchanged. Only a
-stale `--if-version` gives `DDBVersionConflictError`.
+for you if two writes collide, and never loses an update to a balance. If a
+write keeps losing to other writes, even with a current `--if-version`, it
+fails with `DDBTransactionConflictError` (exit 4): send it again unchanged.
+Nothing was applied. An Account write can get this when its parent, an
+ancestor or a sibling keeps changing. Only a stale `--if-version` gives
+`DDBVersionConflictError`.
 
 Balances are deliberately outside this. An Account's balance, and a Rule's
 next date, change as Transactions are written without bumping the
@@ -306,10 +309,11 @@ next date, change as Transactions are written without bumping the
 (UTC, in the same form as `updated_at`) everything changed since then,
 including tombstones for deleted Accounts and Transactions. The one thing a
 dump leaves out is the Account name markers. They are an index of the live
-Accounts' names, and a restore rebuilds them from the Accounts. A dump page
+Accounts' names; there is no restore tool yet, and a restore must rebuild
+them from the live Accounts. A dump page
 holds up to 1 MB of rows, DynamoDB's page size, unless you pass `--limit`.
-The limit counts rows read before the `--since` filter and before the name
-markers are left out, so a page can be short or even empty while the cursor
+The limit counts rows read before the filter leaves out older rows and the
+name markers, so a page can be short or even empty while the cursor
 is not null. Keep paging until the cursor is null; `--all` does that for
 you. A dump returns items as they are stored, which name Accounts by id
 only, not by path.
@@ -338,7 +342,7 @@ is safe:
 | 1 | DENAS rejected the request, for example because an Account is missing or closed, a Transaction doesn't balance, or the `--if-version` you gave is stale | Fix the request. Retrying it unchanged won't help. |
 | 2 | Nothing was sent, because the command line or the AWS setup was wrong: for example, an invalid option, a `--profile` that names no profile, no credentials or region, an expired SSO session, no permission to invoke the function, or a function name that doesn't exist | Fix the command or the AWS setup, then run it again. |
 | 3 | No reliable answer, because of a network failure or a server fault | A write may or may not have been applied. Read before retrying. |
-| 4 | A temporary conflict that DENAS already retried, such as a write without `--if-version` that kept losing to other writes. Nothing was applied. | Retry the same request. |
+| 4 | A temporary conflict that DENAS already retried, such as a write that kept losing to other writes, even with a current `--if-version`. Nothing was applied. | Retry the same request. |
 
 The CLI retries reads on transient errors. It never retries writes
 automatically, because a write that timed out may already have been
