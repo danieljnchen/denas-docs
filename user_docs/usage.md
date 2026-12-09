@@ -2,7 +2,7 @@
 type: UserGuide
 title: DENAS Usage
 description: Use DENAS from the CLI and from agents
-generated: { by: agent:claude-opus-5-5, at: 2026-12-08T00:00:00Z }
+generated: { by: agent:claude-opus-5-5, at: 2026-12-09T00:00:00Z }
 ---
 
 # Usage
@@ -26,7 +26,11 @@ This guide assumes DENAS is deployed into your AWS account and you can run
 * **Recurring Rule**: creates the same Transaction on a schedule. A Rule is
   `ACTIVE`, `FAILED` or `ENDED`. DENAS generates its id.
 * **Creator**: a label naming who made something, which you set when you
-  create it. DENAS records it and never checks it.
+  create it. DENAS records it and never checks it. On a Ledger, Account or
+  Rule, `creator` is who created it and never changes. Only Transactions
+  keep a history, and each entry records who made that write. Nothing
+  records who later updated, closed, reopened, moved or deleted an Account,
+  updated a Ledger, or renamed or ended a Rule.
 
 The full rules are in [Entities](../architecture/entities.md).
 
@@ -179,7 +183,9 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
   clear the flag yourself with `--needs-review` or `--no-needs-review`.
   Editing a Transaction leaves the flag as it was unless you pass one.
 * **History.** Every write to a Transaction is kept, with its creator and the
-  whole Transaction after it. `txn get --history` includes it.
+  whole Transaction after it. A delete is kept the same way: its entry is
+  the whole Transaction with status `DELETED`. `txn get --history` includes
+  it.
 * **Recurring Rules.** `--rrule` is an RFC 5545 `RRULE` giving only the
   repeat pattern, such as `FREQ=WEEKLY;INTERVAL=2;BYDAY=FR` for every other
   Friday; the start and end have their own options. End the Rule with
@@ -196,6 +202,7 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
   `ledger update`, `account close`, `reopen` and `delete`, `rule update` and
   `rule end`. Set `DENAS_CREATOR` once, or pass `--creator WHO`. Occurrences
   that a Rule creates on its daily run are recorded as `denas-recurring`.
+  See [Concepts](#concepts) for what DENAS records about who wrote what.
 * **Lists.** Every list returns `{"items": [...], "cursor": ...}`. Pass the
   cursor back with `--cursor` to get the next page, set the page size with
   `--limit` (1-100, default 50), or use `--all` to fetch every page. A
@@ -279,10 +286,14 @@ the version you last read:
 denas txn update 0199f3a1-... --memo "..." --if-version 3
 ```
 
-If it has changed since then, the write fails and you re-read and try
-again. Without `--if-version`, DENAS applies your change to the latest
-version, retrying for you if two writes collide, and never loses an update
-to a balance.
+If it has changed since then, the write fails with
+`DDBVersionConflictError` (exit 1), and you re-read and try again. Without
+`--if-version`, DENAS applies your change to the latest version, retrying
+for you if two writes collide, and never loses an update to a balance. If
+it keeps losing to other writes, for example on a busy Transaction edit,
+clear or delete, it gives up with `DDBTransactionConflictError` (exit 4).
+Nothing was applied, and you can retry the same command unchanged. Only a
+stale `--if-version` gives `DDBVersionConflictError`.
 
 Balances are deliberately outside this. An Account's balance, and a Rule's
 next date, change as Transactions are written without bumping the
@@ -293,12 +304,15 @@ next date, change as Transactions are written without bumping the
 
 `denas dump` returns everything in the Ledger, or with `--since TIMESTAMP`
 (UTC, in the same form as `updated_at`) everything changed since then,
-including tombstones for deleted Accounts and Transactions. A dump page
+including tombstones for deleted Accounts and Transactions. The one thing a
+dump leaves out is the Account name markers. They are an index of the live
+Accounts' names, and a restore rebuilds them from the Accounts. A dump page
 holds up to 1 MB of rows, DynamoDB's page size, unless you pass `--limit`.
-With `--since`, the limit counts rows read before the filter, so a page can
-be short or even empty while the cursor is not null. Keep paging until the
-cursor is null; `--all` does that for you. A dump returns items as they are
-stored, which name Accounts by id only, not by path.
+The limit counts rows read before the `--since` filter and before the name
+markers are left out, so a page can be short or even empty while the cursor
+is not null. Keep paging until the cursor is null; `--all` does that for
+you. A dump returns items as they are stored, which name Accounts by id
+only, not by path.
 
 To keep a copy up to date, start each dump a little before the newest
 `updated_at` you have, and keep the newest copy of each item by
@@ -321,10 +335,10 @@ is safe:
 | Exit | Meaning | What to do |
 | --- | --- | --- |
 | 0 | Success | |
-| 1 | DENAS rejected the request, for example because an Account is missing or closed, a Transaction doesn't balance, or a version is stale | Fix the request. Retrying it unchanged won't help. |
+| 1 | DENAS rejected the request, for example because an Account is missing or closed, a Transaction doesn't balance, or the `--if-version` you gave is stale | Fix the request. Retrying it unchanged won't help. |
 | 2 | Nothing was sent, because the command line or the AWS setup was wrong: for example, an invalid option, a `--profile` that names no profile, no credentials or region, an expired SSO session, no permission to invoke the function, or a function name that doesn't exist | Fix the command or the AWS setup, then run it again. |
 | 3 | No reliable answer, because of a network failure or a server fault | A write may or may not have been applied. Read before retrying. |
-| 4 | A temporary conflict that DENAS already retried. Nothing was applied. | Retry the same request. |
+| 4 | A temporary conflict that DENAS already retried, such as a write without `--if-version` that kept losing to other writes. Nothing was applied. | Retry the same request. |
 
 The CLI retries reads on transient errors. It never retries writes
 automatically, because a write that timed out may already have been

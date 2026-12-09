@@ -2,7 +2,7 @@
 type: SystemDetails
 title: DENAS Entities
 description: Descriptions of DENAS entities
-generated: { by: agent:claude-opus-5-5, at: 2026-12-08T00:00:00Z }
+generated: { by: agent:claude-opus-5-5, at: 2026-12-09T00:00:00Z }
 ---
 
 # Entities
@@ -13,6 +13,12 @@ details and how each rule is enforced live in denas-base.
 ## Common rules
 Every entity records when it was created and last updated, a `version`, and
 a `creator`: a label the caller supplies, recorded but never checked.
+
+On Ledgers, Accounts and Recurring Rules, `creator` records who created the
+object and never changes. Only Transactions keep a history, and each entry
+records who made that write. Nothing records who later updated, closed,
+reopened, moved or deleted an Account, updated a Ledger, or renamed or ended
+a Rule.
 
 Rules:
 * Every rule in this doc MUST be enforced atomically with the write that
@@ -123,7 +129,8 @@ A Transaction:
 * MUST have a `needs_review` flag
 * MAY have a payee, a memo and tags
 * MUST keep a history of its writes: who made each one, and the whole
-  Transaction after it
+  Transaction after it. A delete is a write like any other; its entry shows
+  the Transaction with Status DELETED.
 
 ### Accounting equation
 Rules:
@@ -172,6 +179,8 @@ Rules:
 * A Ledger's Transactions MUST be listable by date.
 * Everything in a Ledger, tombstones included, MUST be readable with its
   update time, so a caller can dump everything changed since a given time.
+  A dump MAY leave out what can be rebuilt from the rest, such as the index
+  of Account names, which a restore rebuilds from the live Accounts.
 
 ## Recurring Rule
 A Recurring Rule creates the same Transaction on a schedule, such as a
