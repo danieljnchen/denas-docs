@@ -200,7 +200,8 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
   cursor back with `--cursor` to get the next page, set the page size with
   `--limit` (1-100, default 50), or use `--all` to fetch every page. A
   `rule list --status` page can hold fewer than `--limit` items, even none,
-  and still return a cursor; `--all` reads them all.
+  and still return a cursor; `--all` reads them all. [Dumps](#dumps) page
+  differently.
 * **Long text.** `--memo-file PATH` and `--description-file PATH` (or `-`
   for stdin) read text from a file, to avoid shell quoting problems.
 * **Raw operations.** `denas invoke` sends any operation with JSON params.
@@ -263,6 +264,7 @@ which is what `--balance` works out for you. See the
 | Creator | 256 characters |
 | Occurrences created by one `rule create` or `rule retry` | 100; the daily run creates the rest |
 | List page | 1-100 items, default 50 |
+| Dump page | Up to 1 MB of rows, DynamoDB's page size; `--limit` 1-100 rows |
 
 A Transaction edited thousands of times would eventually be refused, because
 its history is kept with it.
@@ -291,8 +293,11 @@ next date, change as Transactions are written without bumping the
 
 `denas dump` returns everything in the Ledger, or with `--since TIMESTAMP`
 (UTC, in the same form as `updated_at`) everything changed since then,
-including tombstones for deleted Accounts and Transactions. Dumps are paged
-like lists; use `--all` for every page. A dump returns items as they are
+including tombstones for deleted Accounts and Transactions. A dump page
+holds up to 1 MB of rows, DynamoDB's page size, unless you pass `--limit`.
+With `--since`, the limit counts rows read before the filter, so a page can
+be short or even empty while the cursor is not null. Keep paging until the
+cursor is null; `--all` does that for you. A dump returns items as they are
 stored, which name Accounts by id only, not by path.
 
 To keep a copy up to date, start each dump a little before the newest
