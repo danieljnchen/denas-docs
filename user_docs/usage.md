@@ -258,6 +258,7 @@ which is what `--balance` works out for you. See the
 | Ledger, Account and Rule names | 128 characters. Account names can't contain `:` or `#`. |
 | Payee | 256 characters |
 | Memo | 4,096 characters |
+| Ledger and Account descriptions | 4,096 characters |
 | Tags | 20 per Transaction, 64 characters each |
 | Creator | 256 characters |
 | Occurrences created by one `rule create` or `rule retry` | 100; the daily run creates the rest |

@@ -32,9 +32,10 @@ rows, and those name Accounts by id only. Transactions and Recurring Rules
 are named by id only.
 
 ## Client-side work
-`dump --all` and every `list --all` do more than wrap an operation: they
-follow cursors and print the pages as one document, because one interface
-response is capped in size (see
+`--all` on `dump` and on the paged lists (`ledger list`, `txn list` and
+`rule list`; `account list` is always one page) does more than wrap an
+operation: it follows cursors and prints the pages as one document, because
+one interface response is capped in size (see
 [Table](../backend/table.md#accepted-limits)).
 
 ## Output contract
