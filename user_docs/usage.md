@@ -2,7 +2,7 @@
 type: UserGuide
 title: DENAS Usage
 description: Use DENAS from the CLI and from agents
-generated: { by: agent:claude-opus-5-5, at: 2026-12-08T00:00:00Z }
+generated: { by: agent:claude-opus-5-5, at: 2026-12-09T00:00:00Z }
 ---
 
 # Usage
@@ -26,7 +26,11 @@ This guide assumes DENAS is deployed into your AWS account and you can run
 * **Recurring Rule**: creates the same Transaction on a schedule. A Rule is
   `ACTIVE`, `FAILED` or `ENDED`. DENAS generates its id.
 * **Creator**: a label naming who made something, which you set when you
-  create it. DENAS records it and never checks it.
+  create it. DENAS records it and never checks it. On a Ledger, Account or
+  Rule, `creator` is who created it and never changes. Only Transactions
+  keep a history, and each entry records who made that write. Nothing
+  records who later updated, closed, reopened, moved or deleted an Account,
+  updated a Ledger, or renamed or ended a Rule.
 
 The full rules are in [Entities](../architecture/entities.md).
 
@@ -143,8 +147,9 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
   already exist and be `OPEN`, and its type comes from the top-level Account.
 * **Account tree.** `account list` returns every `OPEN` and `CLOSED` Account
   in the Ledger, or under `ACCOUNT`, in path order, each with its `balance`
-  and `total`, in one page. `--status` narrows it to one status. A `DELETED`
-  Account appears only in a dump.
+  and `total`, in one page. `--status` narrows it to one status. `DELETED`
+  Accounts are left out unless you ask for them with `include_deleted`
+  through `denas invoke`; a dump always includes them.
 * **Renaming and moving.** `account update --name` renames an Account in
   place and `account move` gives it a new parent of the same type. Its id is
   unchanged, so its Transactions and Rules follow it; only its path, and its
@@ -153,10 +158,14 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
   and is repeated for each line. `--balance ACCOUNT` adds a last line with
   the amount that makes the Transaction balance. `--lines-file PATH` (or `-`
   for stdin) reads the lines as JSON instead,
-  `[{"account": "...", "amount": 8000, "cleared": false}, ...]`. Lines start
-  uncleared. `--cleared ACCOUNT`, repeated as needed, writes the lines on
-  `ACCOUNT` as cleared instead, e.g. when the bank already shows the charge;
-  with `--lines-file`, set `cleared` on each line in the file.
+  `[{"account": "...", "amount": 8000, "cleared": false}, ...]`; one line
+  may leave out `amount`, and DENAS fills in the amount that balances the
+  Transaction, as `--balance` does. Lines start uncleared.
+  `--cleared ACCOUNT`, repeated as needed, writes the lines on `ACCOUNT` as
+  cleared instead, e.g. when the bank already shows the charge; with
+  `--lines-file`, set `cleared` on each line in the file. Neither applies to
+  `rule create`: a Rule's occurrences always start uncleared, and a line
+  marked `cleared` is refused.
 * **Dates.** A date is `YYYY-MM-DD`. `txn add` defaults `--date` to today in
   your local time zone. `txn list` takes `--from` and `--to`, both inclusive,
   and lists oldest first unless you ask for `--desc`.
@@ -174,7 +183,9 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
   clear the flag yourself with `--needs-review` or `--no-needs-review`.
   Editing a Transaction leaves the flag as it was unless you pass one.
 * **History.** Every write to a Transaction is kept, with its creator and the
-  whole Transaction after it. `txn get --history` includes it.
+  whole Transaction after it. A delete is kept the same way: its entry is
+  the whole Transaction with status `DELETED`. `txn get --history` includes
+  it.
 * **Recurring Rules.** `--rrule` is an RFC 5545 `RRULE` giving only the
   repeat pattern, such as `FREQ=WEEKLY;INTERVAL=2;BYDAY=FR` for every other
   Friday; the start and end have their own options. End the Rule with
@@ -187,19 +198,23 @@ denas invoke OPERATION [--params JSON | --params-file PATH]
   run; and `error` when an occurrence couldn't be created. To change a
   schedule or an amount, `rule end` the Rule and create a new one from its
   next date.
-* **Creator.** Every command that creates something, and every
-  `txn update`, `txn clear` and `txn delete`, records a creator. Set
-  `DENAS_CREATOR` once, or pass `--creator WHO`. Occurrences that a Rule
-  creates on its daily run are recorded as `denas-recurring`.
+* **Creator.** Every command that writes needs a creator, except
+  `ledger update`, `account close`, `reopen` and `delete`, `rule update` and
+  `rule end`. Set `DENAS_CREATOR` once, or pass `--creator WHO`. Occurrences
+  that a Rule creates on its daily run are recorded as `denas-recurring`.
+  See [Concepts](#concepts) for what DENAS records about who wrote what.
 * **Lists.** Every list returns `{"items": [...], "cursor": ...}`. Pass the
   cursor back with `--cursor` to get the next page, set the page size with
   `--limit` (1-100, default 50), or use `--all` to fetch every page. A
   `rule list --status` page can hold fewer than `--limit` items, even none,
-  and still return a cursor; `--all` reads them all.
+  and still return a cursor; `--all` reads them all. [Dumps](#dumps) page
+  differently.
 * **Long text.** `--memo-file PATH` and `--description-file PATH` (or `-`
   for stdin) read text from a file, to avoid shell quoting problems.
-* **Raw operations.** `denas invoke` sends any operation with JSON params,
-  for operations that don't have a subcommand yet.
+* **Raw operations.** `denas invoke` sends any operation with JSON params.
+  Every operation has a subcommand; use `invoke` for params no flag
+  exposes, such as `include_deleted` on `list_accounts` or `source` on
+  `create_transaction`, and for scripting.
 
 ### Amounts
 
@@ -251,13 +266,17 @@ which is what `--balance` works out for you. See the
 | Ledger, Account and Rule names | 128 characters. Account names can't contain `:` or `#`. |
 | Payee | 256 characters |
 | Memo | 4,096 characters |
+| Ledger and Account descriptions | 4,096 characters |
 | Tags | 20 per Transaction, 64 characters each |
 | Creator | 256 characters |
 | Occurrences created by one `rule create` or `rule retry` | 100; the daily run creates the rest |
 | List page | 1-100 items, default 50 |
+| Dump page | Up to 1 MB of rows, DynamoDB's page size; `--limit` 1-100 rows |
 
 A Transaction edited thousands of times would eventually be refused, because
-its history is kept with it.
+its history is kept with it. A delete also adds a full snapshot to the
+history, so a Transaction that close to the limit can be refused on delete
+as well as on edit.
 
 ### Concurrent edits
 
@@ -269,10 +288,15 @@ the version you last read:
 denas txn update 0199f3a1-... --memo "..." --if-version 3
 ```
 
-If it has changed since then, the write fails and you re-read and try
-again. Without `--if-version`, DENAS applies your change to the latest
-version, retrying for you if two writes collide, and never loses an update
-to a balance.
+If it has changed since then, the write fails with
+`DDBVersionConflictError` (exit 1), and you re-read and try again. Without
+`--if-version`, DENAS applies your change to the latest version, retrying
+for you if two writes collide, and never loses an update to a balance. If a
+write keeps losing to other writes, even with a current `--if-version`, it
+fails with `DDBTransactionConflictError` (exit 4): send it again unchanged.
+Nothing was applied. An Account write can get this when its parent, an
+ancestor or a sibling keeps changing. Only a stale `--if-version` gives
+`DDBVersionConflictError`.
 
 Balances are deliberately outside this. An Account's balance, and a Rule's
 next date, change as Transactions are written without bumping the
@@ -283,9 +307,16 @@ next date, change as Transactions are written without bumping the
 
 `denas dump` returns everything in the Ledger, or with `--since TIMESTAMP`
 (UTC, in the same form as `updated_at`) everything changed since then,
-including tombstones for deleted Accounts and Transactions. Dumps are paged
-like lists; use `--all` for every page. A dump returns items as they are
-stored, which name Accounts by id only, not by path.
+including tombstones for deleted Accounts and Transactions. The one thing a
+dump leaves out is the Account name markers. They are an index of the live
+Accounts' names; there is no restore tool yet, and a restore must rebuild
+them from the live Accounts. A dump page
+holds up to 1 MB of rows, DynamoDB's page size, unless you pass `--limit`.
+The limit counts rows read before the filter leaves out older rows and the
+name markers, so a page can be short or even empty while the cursor
+is not null. Keep paging until the cursor is null; `--all` does that for
+you. A dump returns items as they are stored, which name Accounts by id
+only, not by path.
 
 To keep a copy up to date, start each dump a little before the newest
 `updated_at` you have, and keep the newest copy of each item by
@@ -308,10 +339,10 @@ is safe:
 | Exit | Meaning | What to do |
 | --- | --- | --- |
 | 0 | Success | |
-| 1 | DENAS rejected the request, for example because an Account is missing or closed, a Transaction doesn't balance, or a version is stale | Fix the request. Retrying it unchanged won't help. |
-| 2 | The command line was invalid. Nothing was sent. | Fix the command. |
+| 1 | DENAS rejected the request, for example because an Account is missing or closed, a Transaction doesn't balance, or the `--if-version` you gave is stale | Fix the request. Retrying it unchanged won't help. |
+| 2 | Nothing was sent, because the command line or the AWS setup was wrong: for example, an invalid option, a `--profile` that names no profile, no credentials or region, an expired SSO session, no permission to invoke the function, or a function name that doesn't exist | Fix the command or the AWS setup, then run it again. |
 | 3 | No reliable answer, because of a network failure or a server fault | A write may or may not have been applied. Read before retrying. |
-| 4 | A temporary conflict that DENAS already retried. Nothing was applied. | Retry the same request. |
+| 4 | A temporary conflict that DENAS already retried, such as a write that kept losing to other writes, even with a current `--if-version`. Nothing was applied. | Retry the same request. |
 
 The CLI retries reads on transient errors. It never retries writes
 automatically, because a write that timed out may already have been
