@@ -325,12 +325,12 @@ is never missed, at the cost of seeing some items twice.
 
 ## Output and exit codes
 
-Every command prints exactly one JSON document to stdout. Add `--pretty` to
-indent it.
+Every command prints exactly one JSON document to stdout, minified onto one
+line. Add `--pretty` to indent it for reading.
 
 ```json
-{"ok": true, "data": {"account_id": "0199f3a1-...", "path": "Expenses:Groceries", "balance": 4500, "total": 12500, ...}}
-{"ok": false, "error": {"type": "...", "message": "..."}}
+{"ok":true,"data":{"account_id":"0199f3a1-...","path":"Expenses:Groceries","balance":4500,"total":12500,...}}
+{"ok":false,"error":{"type":"...","message":"..."}}
 ```
 
 The exit code tells you what kind of failure happened and whether retrying
